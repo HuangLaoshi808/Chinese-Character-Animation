@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZenHanzi | 現代互動漢字實驗室</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #050505;
+            --card-bg: #121212;
+            --accent-color: #00f2ff; /* 時尚霓虹藍 */
+            --text-main: #ffffff;
+            --text-dim: #a0a0a0;
+            --correct-color: #00ff88;
+        }
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 450px;
+            padding: 30px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 1.2rem;
+            letter-spacing: 5px;
+            font-weight: 300;
+            color: var(--accent-color);
+            margin-bottom: 30px;
+            text-transform: uppercase;
+        }
+
+        /* 漢字顯示區域 */
+        #hanzi-box {
+            background: var(--card-bg);
+            border-radius: 30px;
+            padding: 20px;
+            margin: 20px auto;
+            box-shadow: 0 20px 50px rgba(0, 242, 255, 0.1);
+            border: 1px solid #222;
+            position: relative;
+            transition: transform 0.3s ease;
+        }
+
+        #hanzi-box:hover {
+            transform: scale(1.02);
+        }
+
+        #writer-container {
+            width: 300px;
+            height: 300px;
+            margin: 0 auto;
+        }
+
+        /* 輸入框樣式 */
+        .input-group {
+            margin-top: 30px;
+        }
+
+        input[type="text"] {
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid #333;
+            color: var(--text-main);
+            font-size: 1.5rem;
+            text-align: center;
+            width: 120px;
+            padding: 10px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            border-bottom-color: var(--accent-color);
+        }
+
+        /* 控制按鈕 */
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        button {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            color: var(--text-dim);
+            padding: 12px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        button:hover {
+            background: var(--accent-color);
+            color: var(--bg-color);
+            font-weight: bold;
+        }
+
+        .pinyin-box {
+            font-size: 1.8rem;
+            margin: 15px 0;
+            color: var(--text-dim);
+            font-weight: 300;
+            height: 40px;
+        }
+
+        /* 提示資訊 */
+        .hint {
+            font-size: 0.8rem;
+            color: #444;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header>
+        <h1>Zen Hanzi Lab</h1>
+    </header>
+
+    <div class="pinyin-box" id="pinyin-text">...</div>
+
+    <div id="hanzi-box">
+        <div id="writer-container"></div>
+    </div>
+
+    <div class="input-group">
+        <input type="text" id="char-input" maxlength="1" placeholder="輸入漢字" autofocus>
+    </div>
+
+    <div class="controls">
+        <button onclick="playAnim()">播放動畫</button>
+        <button onclick="startQuiz()">測驗模式</button>
+        <button onclick="speakChar()">語音發音</button>
+        <button onclick="location.reload()">重置</button>
+    </div>
+
+    <p class="hint">支援簡體與繁體字練習</p>
+</div>
+
+<script>
+    let writer;
+    const input = document.getElementById('char-input');
+    const pinyinText = document.getElementById('pinyin-text');
+
+    // 初始化漢字 (預設為 "永")
+    function initWriter(char) {
+        document.getElementById('writer-container').innerHTML = '';
+        writer = HanziWriter.create('writer-container', char, {
+            width: 300,
+            height: 300,
+            padding: 20,
+            strokeColor: '#00f2ff', // 霓虹藍
+            outlineColor: '#222',
+            drawingColor: '#00ff88', // 寫對時顯現綠色
+            showOutline: true,
+            showCharacter: false,
+            highlightColor: '#ff0055', // 寫錯提示顏色
+            strokeAnimationSpeed: 1.5,
+            delayBetweenStrokes: 200
+        });
+    }
+
+    // 當輸入變化時
+    input.addEventListener('input', (e) => {
+        const char = e.target.value;
+        if (char) {
+            initWriter(char);
+            // 由於 JavaScript 本身不含拼音資料庫，這裡示範如何抓取字體
+            pinyinText.innerText = `準備學習 "${char}"`;
+            speakChar(); 
+        }
+    });
+
+    function playAnim() {
+        writer.animateCharacter();
+    }
+
+    function startQuiz() {
+        writer.quiz();
+    }
+
+    // 語音朗讀功能 (Web Speech API)
+    function speakChar() {
+        const char = input.value || "永";
+        const msg = new SpeechSynthesisUtterance(char);
+        
+        // 自動判斷語系（簡易判斷）
+        msg.lang = 'zh-TW'; 
+        msg.rate = 0.8; // 稍微放慢速度讓學生聽得清楚
+        msg.pitch = 1;
+        window.speechSynthesis.speak(msg);
+    }
+
+    // 初始載入
+    initWriter('永');
+
+</script>
+
+</body>
+</html>
